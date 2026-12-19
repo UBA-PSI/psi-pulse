@@ -91,3 +91,20 @@ Jeder Block ein eigener Branch und ein eigener Deploy.
 
 - [x] Lizenz-Mail von Florian (AGPL-3.0), LICENSE und Autorennennung
 - [ ] Nach `uba-psi/psi-pulse`: Originalstand als Commit von Florian, danach die Weiterentwicklung als ein Commit
+
+## 6. Release-Images in GitHub Actions bauen (`ci/build-images`)
+
+Bisher baut `scripts/build-release.sh` die amd64-Images auf dem Mac (buildx) und schiebt sie per
+`docker save | ssh … docker load` auf die VM. Auf Apple Silicon ohne Rosetta emuliert Docker amd64 per QEMU,
+das macht den Build langsam. Ab macOS 28 gibt es kein volles Rosetta mehr. Ein Ubuntu-Runner baut amd64 nativ.
+
+- [ ] Workflow `.github/workflows/release-images.yml`: nur auf `main` (Push oder `workflow_dispatch`), baut
+      `runtime` und `migrate` für `linux/amd64` mit `--pull --no-cache` wie `build-release.sh`, Tag = Short-Hash
+- [ ] Entscheiden, wie die Images zur VM kommen:
+      a) GHCR (`ghcr.io/uba-psi/pulse-app:<hash>`), die VM zieht sie (Paket privat oder öffentlich? Token auf der VM?)
+      b) Workflow-Artefakt (`docker save`-Tarball), `deploy.sh` lädt es per `gh run download` und überträgt es wie bisher
+- [ ] Prüfen, dass das Image keine Geheimnisse enthält (Mail-Zugangsdaten kommen zur Laufzeit, `.dockerignore`)
+- [ ] Provenienz: Image-Label `org.opencontainers.image.revision` = Commit (AGPL-Quelltext-Link zeigt auf denselben Stand)
+- [ ] Amd64-Rauchtest im Workflow (Container starten, `/` und Health-Endpunkt abfragen, `migrate` gegen leere Postgres)
+- [ ] `deploy.sh` und Runbook 02 im Ops-Repo auf den neuen Bezugsweg umstellen (Abschnitt „Build und Deploy“ in `CLAUDE.md` mitziehen)
+- [ ] `scripts/build-release.sh` danach als lokalen Notweg behalten oder entfernen
